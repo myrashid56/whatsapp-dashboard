@@ -14,17 +14,17 @@ export default function Home() {
             WhatsApp<span className="text-primary">Cloud</span>
           </div>
           <nav className="hidden md:flex items-center space-x-8">
-            <Link href="/">
-              <a className="text-neutral-800 font-medium">Home</a>
+            <Link href="/" className="text-neutral-800 font-medium">
+              Home
             </Link>
-            <Link href="/pricing">
-              <a className="text-neutral-600 hover:text-neutral-800">Pricing</a>
+            <Link href="/pricing" className="text-neutral-600 hover:text-neutral-800">
+              Pricing
             </Link>
-            <Link href="/features">
-              <a className="text-neutral-600 hover:text-neutral-800">Features</a>
+            <Link href="/features" className="text-neutral-600 hover:text-neutral-800">
+              Features
             </Link>
-            <Link href="/contact">
-              <a className="text-neutral-600 hover:text-neutral-800">Contact</a>
+            <Link href="/contact" className="text-neutral-600 hover:text-neutral-800">
+              Contact
             </Link>
           </nav>
           <div className="flex items-center space-x-4">
@@ -34,8 +34,8 @@ export default function Home() {
               </Link>
             ) : (
               <>
-                <Link href="/login">
-                  <a className="text-neutral-600 hover:text-neutral-800 font-medium">Login</a>
+                <Link href="/login" className="text-neutral-600 hover:text-neutral-800 font-medium">
+                  Login
                 </Link>
                 <Link href="/register">
                   <Button>Sign Up</Button>

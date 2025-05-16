@@ -16,6 +16,7 @@ import AiSettings from "@/pages/settings/AiSettings";
 import Home from "@/pages/Home";
 import Pricing from "@/pages/Pricing";
 import { useAuth } from "@/hooks/useAuth";
+import { AuthProvider } from "@/providers/AuthProvider";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -123,10 +124,12 @@ function AppRoutes() {
 
 function App() {
   return (
-    <TooltipProvider>
-      <Toaster />
-      <AppRoutes />
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <AppRoutes />
+      </TooltipProvider>
+    </AuthProvider>
   );
 }
 
