@@ -124,12 +124,10 @@ function AppRoutes() {
 
 function App() {
   return (
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <AppRoutes />
-      </TooltipProvider>
-    </AuthProvider>
+    <TooltipProvider>
+      <Toaster />
+      <AppRoutes />
+    </TooltipProvider>
   );
 }
 

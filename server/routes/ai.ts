@@ -92,12 +92,33 @@ export function registerAiRoutes(app: Express) {
         });
       }
       
-      // In a real implementation, we would test the API key with OpenAI here
-      // For now, just return success
-      res.json({ 
-        success: true,
-        message: 'API key is valid and AI features are enabled' 
-      });
+      // Create OpenAI client with user's API key
+      const OpenAI = require('openai');
+      const openai = new OpenAI({ apiKey: config.openaiApiKey });
+      
+      try {
+        // Simple test request to validate the API key
+        const response = await openai.chat.completions.create({
+          model: "gpt-4o",
+          messages: [{ role: "user", content: "Test connection. Respond with: API is working" }],
+          max_tokens: 20
+        });
+        
+        const result = response.choices[0].message.content;
+        
+        res.json({ 
+          success: true,
+          message: 'API key is valid and AI features are enabled',
+          test_response: result
+        });
+      } catch (apiError: any) {
+        console.error("OpenAI API test error:", apiError);
+        return res.status(400).json({
+          success: false,
+          message: `OpenAI API error: ${apiError.message || 'Unknown error'}`,
+          error: apiError.message
+        });
+      }
     } catch (error) {
       next(error);
     }
