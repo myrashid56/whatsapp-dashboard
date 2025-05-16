@@ -1,0 +1,242 @@
+Create a Fully Self-Hosted WhatsApp Cloud API SaaS Web App with AI & Automation Features
+
+💬 Prompt:
+Create a complete SaaS-style WhatsApp Cloud API Web Application that gives full control, automation, and personalization to businesses using Meta's official WhatsApp Cloud API.
+
+It must be a self-hosted solution, with complete frontend, backend, database, setup documentation, and legal pages.
+
+Deliver a .zip file that can be deployed on any hosting (Hostinger, cPanel, VPS) with admin and client dashboards, subscription system, and integrated AI features.
+
+⚙️ TECH STACK:
+Frontend: React.js + Tailwind CSS
+
+Backend: FastAPI (Python) or Node.js (Express)
+
+Database: PostgreSQL (SQLite fallback)
+
+Authentication: JWT Auth with role-based access
+
+Real-Time: Socket.IO or WebSocket
+
+AI Features: OpenAI API (ChatGPT) integration
+
+CRM Integration: HubSpot
+
+Hosting: Compatible with shared hosting or VPS
+
+✅ SYSTEM FUNCTIONALITY
+Admin Panel
+Admin login
+
+Dashboard with stats
+
+Manage client accounts
+
+Configure Meta App ID, Phone Number ID, WABA ID, Access Token
+
+Upload & manage Meta-approved templates
+
+Assign/modify subscription packages
+
+Monitor usage reports
+
+Broadcast and delivery analytics
+
+Privacy controls and system logs
+
+Export/Import users, templates, contact logs
+
+Manage legal pages and support tickets
+
+Upload branding assets (logo, favicon, title)
+
+Client Dashboard Features
+Login, Signup, Forgot Password
+
+WhatsApp Cloud API connection using credentials
+
+Template Management (upload, edit, use)
+
+Send Unlimited Bulk Messages
+
+Personalized Broadcasts with variables
+
+Schedule Broadcasting
+
+Broadcast to WhatsApp Groups
+
+Broadcast Analytics (delivered, failed, seen)
+
+Up to 40 Templates
+
+Unlimited Audience
+
+20 Custom Workflows
+
+Labels / Tags
+
+Start New Chat
+
+Built-in Live Chat inbox (real-time)
+
+Unlimited Notes per contact
+
+Export contacts to CSV
+
+Number Validator
+
+Delete WhatsApp Group
+
+Click to Chat Generator
+
+Full Message Logs with filters
+
+Webhook Integration (Shopify, WooCommerce, Zapier)
+
+ChatGPT Tools:
+
+Grammar check
+
+Rephrase message
+
+Formal/informal tone
+
+HubSpot CRM Integration
+
+Privacy Settings
+
+Copy message
+
+Support ticket system
+
+🌐 SYSTEM PAGES
+Public
+Home
+
+Pricing
+
+Contact
+
+Signup / Login / Forgot Password
+
+Terms & Conditions
+
+Privacy Policy
+
+Refund Policy
+
+GDPR Compliance
+
+Disclaimer
+
+Admin Panel
+Admin Login
+
+Dashboard
+
+User Management
+
+Template Manager
+
+Workflow Manager
+
+Analytics
+
+Settings
+
+Support Inbox
+
+Client Panel
+Dashboard
+
+Connect WhatsApp API
+
+Template Manager
+
+Send Message
+
+Schedule Message
+
+Broadcast Manager
+
+Contacts & Labels
+
+Workflows
+
+Webhooks
+
+Live Chat
+
+AI Tools
+
+HubSpot Integration
+
+Notes
+
+Settings
+
+Support
+
+💼 SUBSCRIPTION PACKAGES
+Feature	Free	Pro	Business
+Templates	5	25	40
+Bulk Messages	500/month	10,000	Unlimited
+Workflows	1	5	20
+Broadcast to Groups	❌	✅	✅
+Live Chat Inbox	❌	✅	✅
+Webhooks	1	3	Unlimited
+Notes	❌	Unlimited	Unlimited
+Contact Labels	✅	✅	✅
+Schedule Broadcast	❌	✅	✅
+HubSpot CRM	❌	❌	✅
+ChatGPT Rewriter	❌	✅	✅
+ChatGPT Grammar Fix	❌	✅	✅
+Start New Chat	✅	✅	✅
+Copy Message	✅	✅	✅
+Number Validator	❌	✅	✅
+Support	Email Only	Chat	Priority Chat
+Branding	Default	White Label	White Label
+Export Contacts	❌	✅	✅
+Price	Free	PKR 3,999	PKR 7,999
+
+📄 LEGAL PAGES
+Terms & Conditions
+
+Privacy Policy
+
+Refund Policy
+
+Disclaimer
+
+GDPR Consent
+
+🧾 DELIVERABLES
+A .zip file containing:
+
+frontend/ (React + Tailwind)
+
+backend/ (FastAPI or Node.js)
+
+docs/ with installation guide
+
+.sql or schema/ folder
+
+.env.example
+
+Sample admin login credentials
+
+Must support deployment on:
+
+Hostinger
+
+cPanel
+
+VPS
+
+Responsive design for mobile and desktop
+
+Modular, clean codebase
+
+Documentation for setup and configuration
+
+Let me know once the ZIP is ready.
