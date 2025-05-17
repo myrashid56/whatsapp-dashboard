@@ -13,6 +13,7 @@ import BroadcastList from "@/pages/broadcast/BroadcastList";
 import ContactList from "@/pages/contacts/ContactList";
 import ApiSettings from "@/pages/settings/ApiSettings";
 import AiSettings from "@/pages/settings/AiSettings";
+import DomainSettings from "@/pages/settings/DomainSettings";
 import Home from "@/pages/Home";
 import Pricing from "@/pages/Pricing";
 import Features from "@/pages/Features";
@@ -88,6 +89,16 @@ function AppRoutes() {
           </ProtectedRoute>
         )}
       </Route>
+      
+      <Route path="/settings">
+        {() => (
+          <ProtectedRoute>
+            <DashboardLayout>
+              <dynamic import="./pages/settings/index" />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      </Route>
 
       <Route path="/contacts">
         {() => (
@@ -114,6 +125,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <DashboardLayout>
               <AiSettings />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      </Route>
+      
+      <Route path="/settings/domain">
+        {() => (
+          <ProtectedRoute>
+            <DashboardLayout>
+              <DomainSettings />
             </DashboardLayout>
           </ProtectedRoute>
         )}
