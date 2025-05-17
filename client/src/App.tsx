@@ -14,6 +14,7 @@ import ContactList from "@/pages/contacts/ContactList";
 import ApiSettings from "@/pages/settings/ApiSettings";
 import AiSettings from "@/pages/settings/AiSettings";
 import DomainSettings from "@/pages/settings/DomainSettings";
+import SettingsIndex from "@/pages/settings/index";
 import Home from "@/pages/Home";
 import Pricing from "@/pages/Pricing";
 import Features from "@/pages/Features";
@@ -94,7 +95,7 @@ function AppRoutes() {
         {() => (
           <ProtectedRoute>
             <DashboardLayout>
-              <dynamic import="./pages/settings/index" />
+              <SettingsIndex />
             </DashboardLayout>
           </ProtectedRoute>
         )}

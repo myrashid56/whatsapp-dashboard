@@ -59,6 +59,19 @@ export const aiConfigs = pgTable("ai_configs", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Domain configuration table
+export const domainConfigs = pgTable("domain_configs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  domain: text("domain").notNull().unique(),
+  status: text("status").notNull().default("pending"), // pending, active, failed
+  verificationToken: text("verification_token"),
+  sslEnabled: boolean("ssl_enabled").notNull().default(false),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Templates table
 export const templates = pgTable("templates", {
   id: serial("id").primaryKey(),

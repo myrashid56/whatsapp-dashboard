@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
   Globe, 
-  SettingsIcon, 
+  Settings as SettingsIcon, 
   Key, 
   CreditCard, 
   Bell, 
@@ -68,21 +68,23 @@ export default function Settings() {
     <div className="container mx-auto py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Settings</h1>
-        <Settings className="h-6 w-6 text-neutral-500" />
+        <SettingsIcon className="h-6 w-6 text-neutral-500" />
       </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {settingsItems.map((item) => (
           <Link key={item.href} href={item.href}>
-            <Card className="h-full cursor-pointer hover:shadow-md transition-shadow">
-              <CardContent className="p-6 flex flex-col items-center text-center">
-                <div className="bg-neutral-100 p-4 rounded-full mb-4">
-                  {item.icon}
-                </div>
-                <h3 className="font-medium text-lg mb-1">{item.title}</h3>
-                <p className="text-sm text-neutral-600">{item.description}</p>
-              </CardContent>
-            </Card>
+            <a className="block h-full">
+              <Card className="h-full cursor-pointer hover:shadow-md transition-shadow">
+                <CardContent className="p-6 flex flex-col items-center text-center">
+                  <div className="bg-neutral-100 p-4 rounded-full mb-4">
+                    {item.icon}
+                  </div>
+                  <h3 className="font-medium text-lg mb-1">{item.title}</h3>
+                  <p className="text-sm text-neutral-600">{item.description}</p>
+                </CardContent>
+              </Card>
+            </a>
           </Link>
         ))}
       </div>
