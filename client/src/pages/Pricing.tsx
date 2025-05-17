@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { CheckCircle2, X, HelpCircle } from "lucide-react";
+import LeadForm from "@/components/LeadForm";
 
 interface PricingFeature {
   name: string;
@@ -15,8 +16,21 @@ interface PricingFeature {
 export default function Pricing() {
   const { isAuthenticated, user } = useAuth();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
+  const [leadFormOpen, setLeadFormOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState("");
   
   const currentPlan = user?.subscription?.plan || null;
+  
+  const handlePlanSelection = (plan: string) => {
+    if (isAuthenticated) {
+      // If authenticated, go to dashboard/upgrade flow
+      window.location.href = `/billing/upgrade/${plan}`;
+    } else {
+      // If not authenticated, open lead form
+      setSelectedPlan(plan);
+      setLeadFormOpen(true);
+    }
+  };
   
   const features: PricingFeature[] = [
     { name: "Templates", freeTier: "5", proTier: "25", businessTier: "40" },
@@ -133,14 +147,13 @@ export default function Pricing() {
                 <p className="text-neutral-600 text-sm mb-4">
                   Perfect for small businesses just getting started with WhatsApp.
                 </p>
-                <Link href={isAuthenticated ? "/dashboard" : "/register"}>
-                  <Button 
-                    variant={currentPlan === "free" ? "outline" : "default"} 
-                    className="w-full"
-                  >
-                    {currentPlan === "free" ? "Current Plan" : "Get Started"}
-                  </Button>
-                </Link>
+                <Button 
+                  variant={currentPlan === "free" ? "outline" : "default"} 
+                  className="w-full"
+                  onClick={() => handlePlanSelection("free")}
+                >
+                  {currentPlan === "free" ? "Current Plan" : "Get Started"}
+                </Button>
               </div>
               <div className="p-6">
                 <p className="font-medium mb-4">Includes:</p>
@@ -173,11 +186,12 @@ export default function Pricing() {
                 <p className="text-neutral-600 text-sm mb-4">
                   For growing businesses with more messaging needs.
                 </p>
-                <Link href={isAuthenticated ? "/billing/upgrade/pro" : "/register"}>
-                  <Button className="w-full bg-primary-dark hover:bg-primary">
-                    {currentPlan === "pro" ? "Current Plan" : "Upgrade to Pro"}
-                  </Button>
-                </Link>
+                <Button 
+                  className="w-full bg-primary-dark hover:bg-primary"
+                  onClick={() => handlePlanSelection("pro")}
+                >
+                  {currentPlan === "pro" ? "Current Plan" : "Upgrade to Pro"}
+                </Button>
               </div>
               <div className="p-6">
                 <p className="font-medium mb-4">Everything in Free, plus:</p>
@@ -207,11 +221,13 @@ export default function Pricing() {
                 <p className="text-neutral-600 text-sm mb-4">
                   For power users who need maximum features and control.
                 </p>
-                <Link href={isAuthenticated ? "/billing/upgrade/business" : "/register"}>
-                  <Button variant="outline" className="w-full">
-                    {currentPlan === "business" ? "Current Plan" : "Upgrade to Business"}
-                  </Button>
-                </Link>
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => handlePlanSelection("business")}
+                >
+                  {currentPlan === "business" ? "Current Plan" : "Upgrade to Business"}
+                </Button>
               </div>
               <div className="p-6">
                 <p className="font-medium mb-4">Everything in Pro, plus:</p>
@@ -314,6 +330,13 @@ export default function Pricing() {
         </div>
       </section>
 
+      {/* Lead Form */}
+      <LeadForm 
+        open={leadFormOpen} 
+        onOpenChange={setLeadFormOpen} 
+        initialPlan={selectedPlan}
+      />
+      
       {/* Footer */}
       <footer className="bg-neutral-900 text-neutral-400 py-12">
         <div className="container mx-auto px-4">
