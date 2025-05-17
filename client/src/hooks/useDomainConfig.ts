@@ -2,11 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { DomainConfig } from "@shared/schema";
 
-// Helper function to make API requests with proper options
-const makeApiRequest = async (url: string, options = {}) => {
-  return apiRequest(url, options);
-};
-
 // Get domain configuration
 export function useDomainConfig() {
   return useQuery({
@@ -21,13 +16,7 @@ export function useUpdateDomainConfig() {
   
   return useMutation({
     mutationFn: async (data: { domain: string; sslEnabled?: boolean }) => {
-      return makeApiRequest("/api/domain", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      return apiRequest("POST", "/api/domain", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/domain"] });
@@ -41,9 +30,7 @@ export function useVerifyDomain() {
   
   return useMutation({
     mutationFn: async () => {
-      return makeApiRequest("/api/domain/verify", {
-        method: "POST",
-      });
+      return apiRequest("POST", "/api/domain/verify");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/domain"] });
@@ -57,9 +44,7 @@ export function useDeleteDomain() {
   
   return useMutation({
     mutationFn: async () => {
-      return makeApiRequest("/api/domain", {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", "/api/domain");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/domain"] });
@@ -71,7 +56,7 @@ export function useDeleteDomain() {
 export function useExportApplication() {
   return useMutation({
     mutationFn: async () => {
-      return makeApiRequest("/api/domain/export");
+      return apiRequest("GET", "/api/domain/export");
     },
   });
 }

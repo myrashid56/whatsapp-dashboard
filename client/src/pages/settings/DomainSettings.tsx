@@ -16,6 +16,7 @@ import {
   useDeleteDomain, 
   useExportApplication 
 } from "@/hooks/useDomainConfig";
+import type { DomainConfig } from "@shared/schema";
 
 const formSchema = z.object({
   domain: z.string().min(4, "Domain must be at least 4 characters").refine(
@@ -43,7 +44,10 @@ export default function DomainSettings() {
     },
   });
 
-  const { data: domainData, isLoading: isLoadingDomain } = useDomainConfig();
+  const { data: domainData, isLoading: isLoadingDomain } = useDomainConfig() as {
+    data: { domain?: DomainConfig };
+    isLoading: boolean;
+  };
   const { mutate: updateDomain, isPending: isUpdatingDomain } = useUpdateDomainConfig();
   const { mutate: verifyDomain, isPending: isVerifyingDomain } = useVerifyDomain();
   const { mutate: deleteDomain, isPending: isDeletingDomain } = useDeleteDomain();
@@ -51,7 +55,7 @@ export default function DomainSettings() {
   
   // Set initial form values and domain status when data is loaded
   React.useEffect(() => {
-    if (domainData?.domain) {
+    if (domainData && domainData.domain) {
       setCurrentDomain(domainData.domain.domain);
       setDomainStatus(domainData.domain.status === "active" ? "verified" : "idle");
     }
