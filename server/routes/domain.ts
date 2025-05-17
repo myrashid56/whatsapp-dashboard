@@ -129,7 +129,7 @@ router.get("/export", async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
     
-    const domainConfig = await storage.getDomainConfig(req.user.id);
+    const domainConfig = await domainStorage.getDomainConfig(req.user.id);
     
     if (!domainConfig || domainConfig.status !== 'active') {
       return res.status(400).json({ 

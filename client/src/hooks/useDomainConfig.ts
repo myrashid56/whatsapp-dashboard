@@ -1,62 +1,68 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { DomainConfig } from "@shared/schema";
 
-// Get domain configuration
+// Hook to get the current domain configuration
 export function useDomainConfig() {
   return useQuery({
-    queryKey: ["/api/domain"],
-    retry: false,
+    queryKey: ['/api/domain'],
+    retry: false
   });
 }
 
-// Add or update domain configuration
+// Hook to update domain configuration
 export function useUpdateDomainConfig() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async (data: { domain: string; sslEnabled?: boolean }) => {
-      return apiRequest("POST", "/api/domain", data);
+    mutationFn: (data: { domain: string, sslEnabled?: boolean }) => {
+      return apiRequest('/api/domain', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/domain"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/domain'] });
     },
   });
 }
 
-// Verify domain
+// Hook to verify a domain
 export function useVerifyDomain() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async () => {
-      return apiRequest("POST", "/api/domain/verify");
+    mutationFn: () => {
+      return apiRequest('/api/domain/verify', {
+        method: 'POST'
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/domain"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/domain'] });
     },
   });
 }
 
-// Delete domain configuration
+// Hook to delete a domain configuration
 export function useDeleteDomain() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async () => {
-      return apiRequest("DELETE", "/api/domain");
+    mutationFn: () => {
+      return apiRequest('/api/domain', {
+        method: 'DELETE'
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/domain"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/domain'] });
     },
   });
 }
 
-// Export application for self-hosting
+// Hook to export the application package
 export function useExportApplication() {
   return useMutation({
-    mutationFn: async () => {
-      return apiRequest("GET", "/api/domain/export");
-    },
+    mutationFn: () => {
+      return apiRequest('/api/domain/export');
+    }
   });
 }

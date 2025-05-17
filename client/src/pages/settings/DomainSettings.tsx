@@ -104,13 +104,27 @@ export default function DomainSettings() {
   };
 
   const handleRemoveDomain = () => {
-    setDomainStatus("idle");
-    setCurrentDomain(null);
-    
-    toast({
-      title: "Domain removed",
-      description: "Your custom domain has been removed successfully.",
-    });
+    deleteDomain(
+      undefined,
+      {
+        onSuccess: () => {
+          setDomainStatus("idle");
+          setCurrentDomain(null);
+          
+          toast({
+            title: "Domain removed",
+            description: "Your custom domain has been removed successfully.",
+          });
+        },
+        onError: (error) => {
+          toast({
+            title: "Error removing domain",
+            description: "Failed to remove the domain. Please try again.",
+            variant: "destructive",
+          });
+        }
+      }
+    );
   };
 
   const handleExportApplication = () => {
@@ -122,14 +136,14 @@ export default function DomainSettings() {
     exportApp(
       undefined,
       {
-        onSuccess: (response) => {
+        onSuccess: (response: any) => {
           toast({
             title: "Export complete",
             description: "Your application has been exported and is ready for download.",
           });
           
           // Create a download link to the exported deployment guide
-          if (response.exportData && response.exportData.downloadUrl) {
+          if (response && response.exportData && response.exportData.downloadUrl) {
             const downloadLink = document.createElement('a');
             downloadLink.href = response.exportData.downloadUrl;
             downloadLink.target = '_blank';
