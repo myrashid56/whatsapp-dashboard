@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,6 +9,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { Globe, Check, AlertTriangle } from "lucide-react";
+import { 
+  useDomainConfig, 
+  useUpdateDomainConfig, 
+  useVerifyDomain, 
+  useDeleteDomain, 
+  useExportApplication 
+} from "@/hooks/useDomainConfig";
 
 const formSchema = z.object({
   domain: z.string().min(4, "Domain must be at least 4 characters").refine(
@@ -36,21 +43,60 @@ export default function DomainSettings() {
     },
   });
 
+  const { data: domainData, isLoading: isLoadingDomain } = useDomainConfig();
+  const { mutate: updateDomain, isPending: isUpdatingDomain } = useUpdateDomainConfig();
+  const { mutate: verifyDomain, isPending: isVerifyingDomain } = useVerifyDomain();
+  const { mutate: deleteDomain, isPending: isDeletingDomain } = useDeleteDomain();
+  const { mutate: exportApp, isPending: isExporting } = useExportApplication();
+  
+  // Set initial form values and domain status when data is loaded
+  React.useEffect(() => {
+    if (domainData?.domain) {
+      setCurrentDomain(domainData.domain.domain);
+      setDomainStatus(domainData.domain.status === "active" ? "verified" : "idle");
+    }
+  }, [domainData]);
+  
   const onSubmit = (data: FormValues) => {
     setDomainStatus("verifying");
     
-    // This would actually call an API endpoint in production
-    setTimeout(() => {
-      setDomainStatus("verified");
-      setCurrentDomain(data.domain);
-      
-      toast({
-        title: "Domain added",
-        description: "Your custom domain has been successfully configured.",
-      });
-      
-      form.reset();
-    }, 1500);
+    updateDomain(
+      { domain: data.domain },
+      {
+        onSuccess: (response) => {
+          // After adding domain, trigger verification
+          verifyDomain(undefined, {
+            onSuccess: (verifyResponse) => {
+              setDomainStatus("verified");
+              setCurrentDomain(data.domain);
+              
+              toast({
+                title: "Domain verified",
+                description: "Your custom domain has been successfully verified and configured.",
+              });
+              
+              form.reset();
+            },
+            onError: (error) => {
+              setDomainStatus("failed");
+              toast({
+                title: "Verification failed",
+                description: "Unable to verify your domain. Please check your DNS settings and try again.",
+                variant: "destructive",
+              });
+            }
+          });
+        },
+        onError: (error) => {
+          setDomainStatus("idle");
+          toast({
+            title: "Failed to add domain",
+            description: "Please check that the domain is valid and try again.",
+            variant: "destructive",
+          });
+        }
+      }
+    );
   };
 
   const handleRemoveDomain = () => {

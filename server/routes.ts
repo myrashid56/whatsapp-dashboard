@@ -132,6 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerWhatsAppRoutes(app);
   registerSubscriptionRoutes(app);
   registerAiRoutes(app);
+  app.use("/api/domain", domainRoutes);
   
   return httpServer;
 }
