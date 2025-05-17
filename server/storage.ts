@@ -38,6 +38,13 @@ export interface IStorage {
   createAiConfig(config: InsertAiConfig): Promise<AiConfig>;
   updateAiConfig(userId: number, configData: Partial<InsertAiConfig>): Promise<AiConfig | undefined>;
   
+  // Domain Config operations
+  getDomainConfig(userId: number): Promise<DomainConfig | undefined>;
+  createDomainConfig(config: InsertDomainConfig): Promise<DomainConfig>;
+  updateDomainConfig(userId: number, configData: Partial<InsertDomainConfig>): Promise<DomainConfig | undefined>;
+  verifyDomain(userId: number, domain: string): Promise<boolean>;
+  deleteDomainConfig(userId: number): Promise<boolean>;
+  
   // Template operations
   getTemplate(id: number): Promise<Template | undefined>;
   getUserTemplates(userId: number): Promise<Template[]>;
@@ -649,6 +656,7 @@ export class MemStorage implements IStorage {
   private subscriptions: Map<number, Subscription>;
   private whatsappConfigs: Map<number, WhatsappConfig>;
   private aiConfigs: Map<number, AiConfig>;
+  private domainConfigs: Map<number, DomainConfig>;
   private templates: Map<number, Template>;
   private contacts: Map<number, Contact>;
   private labels: Map<number, Label>;
@@ -660,6 +668,7 @@ export class MemStorage implements IStorage {
   private lastSubscriptionId: number = 0;
   private lastWhatsappConfigId: number = 0;
   private lastAiConfigId: number = 0;
+  private lastDomainConfigId: number = 0;
   private lastTemplateId: number = 0;
   private lastContactId: number = 0;
   private lastLabelId: number = 0;

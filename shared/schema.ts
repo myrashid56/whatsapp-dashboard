@@ -187,6 +187,14 @@ export const insertAiConfigSchema = createInsertSchema(aiConfigs).omit({
   updatedAt: true,
 });
 
+export const insertDomainConfigSchema = createInsertSchema(domainConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  verificationToken: true,
+  expiresAt: true,
+});
+
 export const insertTemplateSchema = createInsertSchema(templates).omit({
   id: true,
   createdAt: true,
@@ -243,6 +251,9 @@ export type InsertWhatsappConfig = z.infer<typeof insertWhatsappConfigSchema>;
 
 export type AiConfig = typeof aiConfigs.$inferSelect;
 export type InsertAiConfig = z.infer<typeof insertAiConfigSchema>;
+
+export type DomainConfig = typeof domainConfigs.$inferSelect;
+export type InsertDomainConfig = z.infer<typeof insertDomainConfigSchema>;
 
 export type Template = typeof templates.$inferSelect;
 export type InsertTemplate = z.infer<typeof insertTemplateSchema>;
