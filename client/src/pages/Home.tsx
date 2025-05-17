@@ -83,7 +83,7 @@ export default function Home() {
                   <div className="ml-4 text-white text-sm">WhatsApp Business Dashboard</div>
                 </div>
                 <img 
-                  src="https://cdn.pixabay.com/photo/2022/05/21/03/00/whatsapp-7211137_1280.jpg" 
+                  src="/src/assets/whatsapp-dashboard.svg" 
                   alt="WhatsApp Dashboard" 
                   className="w-full"
                 />
