@@ -119,20 +119,34 @@ export default function DomainSettings() {
       description: "Your application is being prepared for download. This may take a moment.",
     });
     
-    // In a real implementation, this would trigger a server-side process
-    // to package the application with the custom domain configuration
-    setTimeout(() => {
-      toast({
-        title: "Export complete",
-        description: "Your application has been exported and is ready for download.",
-      });
-      
-      // This would be replaced with an actual download in production
-      const dummyLink = document.createElement('a');
-      dummyLink.href = '#';
-      dummyLink.download = 'whatsapp-cloud-app.zip';
-      dummyLink.click();
-    }, 2000);
+    exportApp(
+      undefined,
+      {
+        onSuccess: (response) => {
+          toast({
+            title: "Export complete",
+            description: "Your application has been exported and is ready for download.",
+          });
+          
+          // Create a download link to the exported deployment guide
+          if (response.exportData && response.exportData.downloadUrl) {
+            const downloadLink = document.createElement('a');
+            downloadLink.href = response.exportData.downloadUrl;
+            downloadLink.target = '_blank';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+          }
+        },
+        onError: (error) => {
+          toast({
+            title: "Export failed",
+            description: "Unable to export your application. Please ensure your domain is verified and try again.",
+            variant: "destructive",
+          });
+        }
+      }
+    );
   };
 
   return (
