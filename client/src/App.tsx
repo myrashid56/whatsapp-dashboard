@@ -15,6 +15,8 @@ import ApiSettings from "@/pages/settings/ApiSettings";
 import AiSettings from "@/pages/settings/AiSettings";
 import Home from "@/pages/Home";
 import Pricing from "@/pages/Pricing";
+import Features from "@/pages/Features";
+import Contact from "@/pages/Contact";
 import { useAuth } from "@/hooks/useAuth";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -40,6 +42,8 @@ function AppRoutes() {
       {/* Public Pages */}
       <Route path="/" component={Home} />
       <Route path="/pricing" component={Pricing} />
+      <Route path="/features" component={Features} />
+      <Route path="/contact" component={Contact} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/forgot-password" component={ForgotPassword} />
