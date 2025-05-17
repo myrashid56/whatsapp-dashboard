@@ -27,6 +27,8 @@ if (process.env.DATABASE_URL) {
   db = drizzle(pool, { schema });
 }
 
+import domainRoutes from "./routes/domain";
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   

@@ -1,4 +1,4 @@
-import { users, subscriptions, templates, contacts, messages, broadcasts, notifications, labels, whatsappConfigs, aiConfigs, InsertUser, InsertSubscription, InsertTemplate, InsertContact, InsertMessage, InsertBroadcast, InsertNotification, InsertLabel, InsertWhatsappConfig, InsertAiConfig, User, Subscription, Template, Contact, Message, Broadcast, Notification, Label, WhatsappConfig, AiConfig } from "@shared/schema";
+import { users, subscriptions, templates, contacts, messages, broadcasts, notifications, labels, whatsappConfigs, aiConfigs, domainConfigs, InsertUser, InsertSubscription, InsertTemplate, InsertContact, InsertMessage, InsertBroadcast, InsertNotification, InsertLabel, InsertWhatsappConfig, InsertAiConfig, InsertDomainConfig, User, Subscription, Template, Contact, Message, Broadcast, Notification, Label, WhatsappConfig, AiConfig, DomainConfig } from "@shared/schema";
 import { eq, and, desc, asc, like, or, inArray } from "drizzle-orm";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
@@ -681,6 +681,7 @@ export class MemStorage implements IStorage {
     this.subscriptions = new Map();
     this.whatsappConfigs = new Map();
     this.aiConfigs = new Map();
+    this.domainConfigs = new Map();
     this.templates = new Map();
     this.contacts = new Map();
     this.labels = new Map();
@@ -1344,6 +1345,72 @@ export class MemStorage implements IStorage {
     
     this.aiConfigs.set(config.id, updatedConfig);
     return updatedConfig;
+  }
+  
+  // Domain Config operations
+  async getDomainConfig(userId: number): Promise<DomainConfig | undefined> {
+    return Array.from(this.domainConfigs.values()).find(
+      (config) => config.userId === userId
+    );
+  }
+  
+  async createDomainConfig(config: InsertDomainConfig): Promise<DomainConfig> {
+    this.lastDomainConfigId++;
+    const now = new Date();
+    const verificationToken = crypto.randomBytes(16).toString('hex');
+    
+    const newConfig: DomainConfig = {
+      id: this.lastDomainConfigId,
+      ...config,
+      verificationToken,
+      expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), // 30 days
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    this.domainConfigs.set(this.lastDomainConfigId, newConfig);
+    return newConfig;
+  }
+  
+  async updateDomainConfig(userId: number, configData: Partial<InsertDomainConfig>): Promise<DomainConfig | undefined> {
+    // Find the config by userId
+    const config = Array.from(this.domainConfigs.values()).find(
+      (config) => config.userId === userId
+    );
+    
+    if (!config) return undefined;
+    
+    const updatedConfig: DomainConfig = {
+      ...config,
+      ...configData,
+      updatedAt: new Date(),
+    };
+    
+    this.domainConfigs.set(config.id, updatedConfig);
+    return updatedConfig;
+  }
+  
+  async verifyDomain(userId: number, domain: string): Promise<boolean> {
+    const config = await this.getDomainConfig(userId);
+    if (!config || config.domain !== domain) return false;
+    
+    // In a real implementation, this would perform actual DNS verification
+    // For this prototype, we'll simulate successful verification
+    const updatedConfig: DomainConfig = {
+      ...config,
+      status: "active",
+      updatedAt: new Date(),
+    };
+    
+    this.domainConfigs.set(config.id, updatedConfig);
+    return true;
+  }
+  
+  async deleteDomainConfig(userId: number): Promise<boolean> {
+    const config = await this.getDomainConfig(userId);
+    if (!config) return false;
+    
+    return this.domainConfigs.delete(config.id);
   }
 }
 
