@@ -1,5 +1,6 @@
 import express from "express";
 import { storage } from "../storage";
+import { domainStorage } from "../domainStorage";
 import { insertDomainConfigSchema } from "@shared/schema";
 import { z } from "zod";
 import * as fs from "fs";
@@ -21,7 +22,7 @@ router.get("/", async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
     
-    const domainConfig = await storage.getDomainConfig(req.user.id);
+    const domainConfig = await domainStorage.getDomainConfig(req.user.id);
     
     return res.json({ domain: domainConfig || null });
   } catch (error) {
@@ -46,11 +47,11 @@ router.post("/", async (req, res) => {
     const { domain, sslEnabled } = result.data;
     
     // Check if user already has a domain config
-    const existingConfig = await storage.getDomainConfig(req.user.id);
+    const existingConfig = await domainStorage.getDomainConfig(req.user.id);
     
     if (existingConfig) {
       // Update existing configuration
-      const updatedConfig = await storage.updateDomainConfig(req.user.id, {
+      const updatedConfig = await domainStorage.updateDomainConfig(req.user.id, {
         domain,
         sslEnabled,
         status: 'pending'
@@ -59,7 +60,7 @@ router.post("/", async (req, res) => {
       return res.json({ domain: updatedConfig });
     } else {
       // Create new configuration
-      const newConfig = await storage.createDomainConfig({
+      const newConfig = await domainStorage.createDomainConfig({
         userId: req.user.id,
         domain,
         sslEnabled,
@@ -81,14 +82,14 @@ router.post("/verify", async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
     
-    const domainConfig = await storage.getDomainConfig(req.user.id);
+    const domainConfig = await domainStorage.getDomainConfig(req.user.id);
     
     if (!domainConfig) {
       return res.status(404).json({ message: "No domain configuration found" });
     }
     
     // Perform domain verification (in a real implementation, this would check DNS records)
-    const verified = await storage.verifyDomain(req.user.id, domainConfig.domain);
+    const verified = await domainStorage.verifyDomain(req.user.id, domainConfig.domain);
     
     if (verified) {
       return res.json({ success: true, message: "Domain verified successfully" });
@@ -108,7 +109,7 @@ router.delete("/", async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
     
-    const deleted = await storage.deleteDomainConfig(req.user.id);
+    const deleted = await domainStorage.deleteDomainConfig(req.user.id);
     
     if (deleted) {
       return res.json({ success: true, message: "Domain configuration deleted" });
