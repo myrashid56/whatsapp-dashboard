@@ -16,7 +16,6 @@ import AiSettings from "@/pages/settings/AiSettings";
 import Home from "@/pages/Home";
 import Pricing from "@/pages/Pricing";
 import { useAuth } from "@/hooks/useAuth";
-import { AuthProvider } from "@/providers/AuthProvider";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();

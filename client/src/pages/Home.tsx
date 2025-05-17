@@ -1,11 +1,9 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-// Temporarily comment out auth to fix rendering issues
-// import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Home() {
-  // Temporary fix for rendering issues
-  const isAuthenticated = false;
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col bg-white">

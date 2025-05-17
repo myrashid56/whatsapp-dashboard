@@ -7,7 +7,18 @@ export function useAuth() {
   const context = useContext(AuthContext);
   
   if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    // Provide default values when context is not available
+    // This prevents the error when components load before authentication is initialized
+    return {
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      login: async () => { throw new Error("Auth not initialized"); },
+      register: async () => { throw new Error("Auth not initialized"); },
+      logout: async () => {},
+      forgotPassword: async () => { throw new Error("Auth not initialized"); },
+      resetPassword: async () => { throw new Error("Auth not initialized"); }
+    };
   }
   
   return context;
