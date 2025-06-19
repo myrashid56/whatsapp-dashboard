@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,7 +20,7 @@ type FormValues = z.infer<typeof formSchema>;
 export default function Login() {
   const [_, setLocation] = useLocation();
   const { toast } = useToast();
-  const { login, isLoading } = useAuth();
+  const { user, isAuthenticated, login, isLoginLoading } = useAuth();
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -30,10 +30,29 @@ export default function Login() {
     },
   });
 
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      setLocation("/dashboard");
+    }
+  }, [isAuthenticated, user, setLocation]);
+
   const onSubmit = async (data: FormValues) => {
     try {
-      await login(data.email, data.password);
-      setLocation("/dashboard");
+      const result = await login(data.email, data.password);
+      if (result.success) {
+        toast({
+          title: "Welcome back!",
+          description: "You have successfully signed in.",
+        });
+        setLocation("/dashboard");
+      } else {
+        toast({
+          title: "Login failed",
+          description: result.message || "Please check your credentials and try again.",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
       toast({
         title: "Login failed",
@@ -70,7 +89,7 @@ export default function Login() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="you@example.com" {...field} />
+                        <Input placeholder="admin@expensio.pk" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -89,8 +108,8 @@ export default function Login() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? (
+                <Button type="submit" className="w-full" disabled={isLoginLoading}>
+                  {isLoginLoading ? (
                     <span className="flex items-center">
                       <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>

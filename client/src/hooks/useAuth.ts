@@ -1,117 +1,75 @@
-import { useState, useEffect, useContext } from "react";
-import { AuthContext } from "@/providers/AuthProvider";
-import { User } from "@/lib/types";
-import * as authService from "@/lib/auth";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { User, getStoredToken, setStoredToken, removeStoredToken } from "@/lib/auth";
 
 export function useAuth() {
-  const context = useContext(AuthContext);
+  const queryClient = useQueryClient();
   
-  if (!context) {
-    // Provide default values when context is not available
-    // This prevents the error when components load before authentication is initialized
-    return {
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-      login: async () => { throw new Error("Auth not initialized"); },
-      register: async () => { throw new Error("Auth not initialized"); },
-      logout: async () => {},
-      forgotPassword: async () => { throw new Error("Auth not initialized"); },
-      resetPassword: async () => { throw new Error("Auth not initialized"); }
-    };
-  }
-  
-  return context;
-}
+  const { data: user, isLoading } = useQuery<User | null>({
+    queryKey: ["/api/auth/me"],
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: !!getStoredToken(),
+  });
 
-export function useProvideAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  
-  // Load user on initial render
-  useEffect(() => {
-    const loadUser = async () => {
-      setIsLoading(true);
-      try {
-        const currentUser = await authService.getCurrentUser();
-        setUser(currentUser);
-        setIsAuthenticated(!!currentUser);
-      } catch (error) {
-        console.error("Error loading user:", error);
-        setUser(null);
-        setIsAuthenticated(false);
-      } finally {
-        setIsLoading(false);
+  const loginMutation = useMutation({
+    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      const response = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      if (data.success && data.token) {
+        setStoredToken(data.token);
+        queryClient.setQueryData(["/api/auth/me"], data.user);
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       }
-    };
-    
-    loadUser();
-  }, []);
-  
+    },
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      const response = await apiRequest("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      if (data.success && data.token) {
+        setStoredToken(data.token);
+        queryClient.setQueryData(["/api/auth/me"], data.user);
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      }
+    },
+  });
+
+  const logout = () => {
+    removeStoredToken();
+    queryClient.setQueryData(["/api/auth/me"], null);
+    queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    window.location.href = "/";
+  };
+
   const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const user = await authService.login(email, password);
-      setUser(user);
-      setIsAuthenticated(true);
-      return user;
-    } catch (error) {
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+    return loginMutation.mutateAsync({ email, password });
   };
-  
-  const register = async (name: string, email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const user = await authService.register(name, email, password);
-      return user;
-    } catch (error) {
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+
+  const register = async (email: string, password: string) => {
+    return registerMutation.mutateAsync({ email, password });
   };
-  
-  const logout = async () => {
-    setIsLoading(true);
-    try {
-      await authService.logout();
-      setUser(null);
-      setIsAuthenticated(false);
-    } catch (error) {
-      console.error("Error during logout:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
-  const forgotPassword = async (email: string) => {
-    try {
-      await authService.forgotPassword(email);
-    } catch (error) {
-      throw error;
-    }
-  };
-  
-  const resetPassword = async (token: string, password: string) => {
-    try {
-      await authService.resetPassword(token, password);
-    } catch (error) {
-      throw error;
-    }
-  };
-  
+
   return {
-    user,
-    isAuthenticated,
+    user: user || null,
     isLoading,
+    isAuthenticated: !!user,
     login,
     register,
     logout,
-    forgotPassword,
-    resetPassword
+    isLoginLoading: loginMutation.isPending,
+    isRegisterLoading: registerMutation.isPending,
   };
 }
