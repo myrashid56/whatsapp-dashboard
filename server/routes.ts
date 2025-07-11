@@ -19,6 +19,8 @@ import { registerContactRoutes } from "./routes/contacts";
 import { registerWhatsAppRoutes } from "./routes/whatsapp";
 import { registerSubscriptionRoutes } from "./routes/subscription";
 import { registerAiRoutes } from "./routes/ai";
+import { registerDashboardRoutes } from "./routes/dashboard";
+import { registerBroadcastRoutes } from "./routes/broadcasts";
 
 // Initialize database if using PostgreSQL
 let db: any = null;
@@ -133,6 +135,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerSubscriptionRoutes(app);
   registerAiRoutes(app);
   app.use("/api/domain", domainRoutes);
+  
+  // Register new route modules
+  registerDashboardRoutes(app);
+  registerBroadcastRoutes(app);
   
   return httpServer;
 }
