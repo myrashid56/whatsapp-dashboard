@@ -93,6 +93,22 @@ Preferred communication style: Simple, everyday language.
 - **Production**: Static build served by Express with API routes
 - **Database**: Requires `DATABASE_URL` environment variable
 
+### Required Environment Variables
+- `DATABASE_URL`: PostgreSQL connection string (automatically configured by Replit)
+- `VITE_META_APP_ID`: Meta App ID for WhatsApp Embedded Signup (frontend, optional if configured per user)
+- `META_APP_ID`: Meta App ID fallback for backend (optional if configured per user)
+- `META_APP_SECRET`: Meta App Secret for token exchange (required for Embedded Signup)
+
+### WhatsApp Embedded Signup Setup
+To enable WhatsApp Embedded Signup:
+1. Create a Meta App at https://developers.facebook.com
+2. Configure Facebook Login for Business
+3. Create an Embedded Signup configuration with ID `24513082438371813`
+4. Set environment variables:
+   - `VITE_META_APP_ID`: Your Meta App ID (for frontend SDK)
+   - `META_APP_SECRET`: Your Meta App Secret (for backend token exchange)
+5. Users can then click "Connect WhatsApp Business" to authorize their accounts
+
 ### Build Process
 1. Frontend builds to `dist/public` using Vite
 2. Backend compiles to `dist/index.js` using esbuild

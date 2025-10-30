@@ -360,5 +360,159 @@ export function registerWhatsAppRoutes(app: Express) {
     }
   });
   
+  // Embedded Signup - Exchange authorization code for access token
+  router.post('/embedded-signup/exchange', isAuthenticated, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req.user as any).id;
+      const { code } = req.body;
+      
+      if (!code) {
+        return res.status(400).json({ message: 'Authorization code is required' });
+      }
+      
+      // Get the user's existing config to retrieve the app ID
+      // For security, app secret is always retrieved from environment variables
+      const existingConfig = await storage.getWhatsAppConfig(userId);
+      const metaAppId = existingConfig?.metaAppId || process.env.META_APP_ID;
+      const metaAppSecret = process.env.META_APP_SECRET;
+      
+      if (!metaAppId || !metaAppSecret) {
+        return res.status(400).json({ 
+          message: 'Meta App ID and Secret not configured. Please contact support or configure manually.' 
+        });
+      }
+      
+      try {
+        // Exchange code for access token
+        const tokenUrl = 'https://graph.facebook.com/v22.0/oauth/access_token';
+        const tokenParams = new URLSearchParams({
+          client_id: metaAppId,
+          client_secret: metaAppSecret,
+          code: code
+        });
+        
+        const tokenResponse = await fetch(`${tokenUrl}?${tokenParams.toString()}`);
+        const tokenData = await tokenResponse.json();
+        
+        if (!tokenResponse.ok || !tokenData.access_token) {
+          console.error('Token exchange error:', tokenData);
+          return res.status(400).json({ 
+            message: 'Failed to exchange authorization code for access token',
+            error: tokenData.error?.message || 'Unknown error'
+          });
+        }
+        
+        const accessToken = tokenData.access_token;
+        
+        // Debug the token to get WABA details
+        const debugUrl = 'https://graph.facebook.com/v22.0/debug_token';
+        const debugParams = new URLSearchParams({
+          input_token: accessToken,
+          access_token: `${metaAppId}|${metaAppSecret}`
+        });
+        
+        const debugResponse = await fetch(`${debugUrl}?${debugParams.toString()}`);
+        const debugData = await debugResponse.json();
+        
+        // Extract WABA ID from granular scopes
+        let wabaId = '';
+        let phoneNumberId = '';
+        
+        if (debugData.data?.granular_scopes) {
+          const wabaScope = debugData.data.granular_scopes.find(
+            (scope: any) => scope.scope === 'whatsapp_business_management'
+          );
+          
+          if (wabaScope && wabaScope.target_ids && wabaScope.target_ids.length > 0) {
+            wabaId = wabaScope.target_ids[0];
+          }
+        }
+        
+        // Get phone number ID from WABA
+        if (wabaId) {
+          const phoneNumbersUrl = `https://graph.facebook.com/v22.0/${wabaId}/phone_numbers`;
+          const phoneNumbersParams = new URLSearchParams({
+            access_token: accessToken
+          });
+          
+          const phoneNumbersResponse = await fetch(`${phoneNumbersUrl}?${phoneNumbersParams.toString()}`);
+          const phoneNumbersData = await phoneNumbersResponse.json();
+          
+          if (phoneNumbersData.data && phoneNumbersData.data.length > 0) {
+            phoneNumberId = phoneNumbersData.data[0].id;
+          }
+        }
+        
+        // Get business profile
+        let businessName = '';
+        let businessAbout = '';
+        
+        if (phoneNumberId) {
+          const profileUrl = `https://graph.facebook.com/v22.0/${phoneNumberId}/whatsapp_business_profile`;
+          const profileParams = new URLSearchParams({
+            access_token: accessToken,
+            fields: 'about,address,description,email,profile_picture_url,websites,vertical'
+          });
+          
+          const profileResponse = await fetch(`${profileUrl}?${profileParams.toString()}`);
+          const profileData = await profileResponse.json();
+          
+          if (profileData.data && profileData.data.length > 0) {
+            businessAbout = profileData.data[0].about || '';
+          }
+        }
+        
+        // Generate a webhook verify token
+        const webhookVerifyToken = `whatsapp_${Math.random().toString(36).substring(2, 15)}`;
+        
+        // Create or update WhatsApp configuration
+        let config;
+        if (existingConfig) {
+          config = await storage.updateWhatsAppConfig(userId, {
+            metaAppId,
+            phoneNumberId,
+            wabaId,
+            accessToken,
+            businessName: businessName || existingConfig.businessName || 'My Business',
+            businessAbout: businessAbout || existingConfig.businessAbout || '',
+            webhookVerifyToken,
+            status: 'connected',
+          });
+        } else {
+          config = await storage.createWhatsAppConfig({
+            userId,
+            metaAppId,
+            phoneNumberId,
+            wabaId,
+            accessToken,
+            businessName: businessName || 'My Business',
+            businessAbout: businessAbout || '',
+            webhookUrl: `${req.protocol}://${req.get('host')}/api/whatsapp/webhook`,
+            webhookVerifyToken,
+            status: 'connected',
+          });
+        }
+        
+        res.json({
+          success: true,
+          message: 'WhatsApp Business account connected successfully',
+          config: {
+            ...config,
+            connected: true,
+            webhookUrl: `${req.protocol}://${req.get('host')}/api/whatsapp/webhook`,
+          }
+        });
+      } catch (fetchError: any) {
+        console.error('Error during token exchange:', fetchError);
+        return res.status(500).json({
+          message: 'Failed to exchange authorization code',
+          error: fetchError.message
+        });
+      }
+    } catch (error) {
+      next(error);
+    }
+  });
+  
   app.use('/api/whatsapp', router);
 }

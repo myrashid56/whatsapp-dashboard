@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -27,7 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, CheckCircle2, Copy, RefreshCw, Link as LinkIcon } from "lucide-react";
+import { AlertCircle, CheckCircle2, Copy, RefreshCw, Link as LinkIcon, Zap } from "lucide-react";
 
 interface ApiConfig {
   connected: boolean;
@@ -53,11 +53,19 @@ const apiFormSchema = z.object({
 
 type ApiFormValues = z.infer<typeof apiFormSchema>;
 
+declare global {
+  interface Window {
+    FB: any;
+    fbAsyncInit: () => void;
+  }
+}
+
 export default function ApiSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedTab, setSelectedTab] = useState("api-keys");
+  const [selectedTab, setSelectedTab] = useState("embedded-signup");
   const [showToken, setShowToken] = useState(false);
+  const [fbSdkLoaded, setFbSdkLoaded] = useState(false);
   
   const { data: apiConfig, isLoading } = useQuery<ApiConfig>({
     queryKey: ["/api/whatsapp/config"],
@@ -105,16 +113,81 @@ export default function ApiSettings() {
       });
     },
     onError: (error) => {
+      const errorMessage = error instanceof Error ? error.message : "Failed to connect to WhatsApp API";
       toast({
         title: "Connection failed",
-        description: error instanceof Error ? error.message : "Failed to connect to WhatsApp API",
+        description: errorMessage,
         variant: "destructive",
       });
     }
   });
   
+  // Load Facebook SDK
+  useEffect(() => {
+    if (window.FB) {
+      setFbSdkLoaded(true);
+      return;
+    }
+
+    const appId = apiConfig?.metaAppId || import.meta.env.VITE_META_APP_ID;
+    
+    if (!appId) {
+      console.warn('Meta App ID not configured. Embedded signup will not work.');
+      return;
+    }
+
+    window.fbAsyncInit = function() {
+      window.FB.init({
+        appId: appId,
+        cookie: true,
+        xfbml: true,
+        version: 'v22.0'
+      });
+      setFbSdkLoaded(true);
+    };
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.defer = true;
+    script.crossOrigin = 'anonymous';
+    script.src = 'https://connect.facebook.net/en_US/sdk.js';
+    document.body.appendChild(script);
+
+    return () => {
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    };
+  }, [apiConfig?.metaAppId]);
+
+  // Listen for WhatsApp signup completion
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== "https://www.facebook.com" && 
+          event.origin !== "https://web.facebook.com") {
+        return;
+      }
+      
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'WA_EMBEDDED_SIGNUP' && data.event === 'FINISH') {
+          console.log('WhatsApp Signup Event:', data);
+          toast({
+            title: "Signup Progress",
+            description: "WhatsApp signup is being completed...",
+          });
+        }
+      } catch (e) {
+        // Non-JSON message, ignore
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [toast]);
+
   // When data is loaded, update form values
-  React.useEffect(() => {
+  useEffect(() => {
     if (apiConfig) {
       form.reset({
         metaAppId: apiConfig.metaAppId,
@@ -128,6 +201,72 @@ export default function ApiSettings() {
     }
   }, [apiConfig, form]);
   
+  const exchangeToken = useMutation({
+    mutationFn: (code: string) => 
+      apiRequest("POST", "/api/whatsapp/embedded-signup/exchange", { code }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/config"] });
+      toast({
+        title: "WhatsApp Connected!",
+        description: "Your WhatsApp Business account has been connected successfully",
+      });
+      setSelectedTab("api-keys");
+    },
+    onError: (error) => {
+      toast({
+        title: "Connection failed",
+        description: error instanceof Error ? error.message : "Failed to complete WhatsApp signup",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const launchWhatsAppSignup = () => {
+    const appId = apiConfig?.metaAppId || import.meta.env.VITE_META_APP_ID;
+    
+    if (!appId) {
+      toast({
+        title: "Configuration required",
+        description: "Meta App ID is not configured. Please configure it in the API Configuration tab or contact support.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!window.FB) {
+      toast({
+        title: "SDK not loaded",
+        description: "Facebook SDK is still loading. Please wait a moment and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    window.FB.login((response: any) => {
+      if (response.authResponse) {
+        const code = response.authResponse.code;
+        console.log('Authorization Code received:', code);
+        exchangeToken.mutate(code);
+      } else {
+        console.log('Signup response:', response);
+        toast({
+          title: "Signup cancelled",
+          description: response.status === 'not_authorized' 
+            ? "You need to authorize the app to continue" 
+            : "You cancelled the WhatsApp signup process",
+        });
+      }
+    }, {
+      config_id: '24513082438371813',
+      response_type: 'code',
+      override_default_response_type: true,
+      extras: {
+        feature: 'whatsapp_embedded_signup',
+        setup: {}
+      }
+    });
+  };
+
   const onSubmit = (data: ApiFormValues) => {
     updateConfig.mutate(data);
   };
@@ -159,15 +298,106 @@ export default function ApiSettings() {
             
             <Tabs value={selectedTab} onValueChange={setSelectedTab}>
               <div className="px-6">
-                <TabsList className="w-full">
-                  <TabsTrigger value="api-keys" className="flex-1">API Configuration</TabsTrigger>
-                  <TabsTrigger value="business" className="flex-1">Business Profile</TabsTrigger>
-                  <TabsTrigger value="webhooks" className="flex-1">Webhooks</TabsTrigger>
+                <TabsList className="w-full grid grid-cols-4">
+                  <TabsTrigger value="embedded-signup" data-testid="tab-embedded-signup">
+                    <Zap className="h-4 w-4 mr-1" />
+                    Quick Setup
+                  </TabsTrigger>
+                  <TabsTrigger value="api-keys" data-testid="tab-api-keys">API Configuration</TabsTrigger>
+                  <TabsTrigger value="business" data-testid="tab-business">Business Profile</TabsTrigger>
+                  <TabsTrigger value="webhooks" data-testid="tab-webhooks">Webhooks</TabsTrigger>
                 </TabsList>
               </div>
               
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
+                  <TabsContent value="embedded-signup" className="p-0">
+                    <CardContent className="pt-6 space-y-6">
+                      <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-6">
+                        <div className="flex items-start gap-4">
+                          <div className="bg-white rounded-full p-3 shadow-sm">
+                            <Zap className="h-6 w-6 text-green-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="text-lg font-semibold text-neutral-800 mb-2">
+                              WhatsApp Embedded Signup
+                            </h3>
+                            <p className="text-sm text-neutral-600 mb-4">
+                              Connect your WhatsApp Business account in minutes using Meta's streamlined OAuth flow. 
+                              This method automatically configures your webhooks, phone numbers, and access tokens.
+                            </p>
+                            <div className="bg-white rounded-lg p-4 mb-4">
+                              <h4 className="text-sm font-medium text-neutral-700 mb-2">What you'll get:</h4>
+                              <ul className="space-y-2 text-sm text-neutral-600">
+                                <li className="flex items-center">
+                                  <CheckCircle2 className="h-4 w-4 text-green-600 mr-2" />
+                                  Automatic webhook configuration
+                                </li>
+                                <li className="flex items-center">
+                                  <CheckCircle2 className="h-4 w-4 text-green-600 mr-2" />
+                                  Secure access token generation
+                                </li>
+                                <li className="flex items-center">
+                                  <CheckCircle2 className="h-4 w-4 text-green-600 mr-2" />
+                                  Phone number setup & verification
+                                </li>
+                                <li className="flex items-center">
+                                  <CheckCircle2 className="h-4 w-4 text-green-600 mr-2" />
+                                  Business profile configuration
+                                </li>
+                              </ul>
+                            </div>
+                            <Button
+                              type="button"
+                              size="lg"
+                              className="w-full bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+                              onClick={launchWhatsAppSignup}
+                              disabled={exchangeToken.isPending || !fbSdkLoaded}
+                              data-testid="button-whatsapp-signup"
+                            >
+                              {exchangeToken.isPending ? (
+                                <>
+                                  <svg className="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                  </svg>
+                                  Connecting...
+                                </>
+                              ) : !fbSdkLoaded ? (
+                                <>
+                                  <svg className="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                  </svg>
+                                  Loading...
+                                </>
+                              ) : (
+                                <>
+                                  <i className="fab fa-whatsapp mr-2"></i>
+                                  Connect WhatsApp Business
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="border-t pt-4">
+                        <p className="text-sm text-neutral-500 text-center">
+                          Already have your API credentials?{" "}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTab("api-keys")}
+                            className="text-primary-dark hover:text-primary font-medium"
+                            data-testid="link-manual-setup"
+                          >
+                            Switch to manual setup
+                          </button>
+                        </p>
+                      </div>
+                    </CardContent>
+                  </TabsContent>
+                  
                   <TabsContent value="api-keys" className="p-0">
                     <CardContent className="pt-6 space-y-4">
                       <FormField
