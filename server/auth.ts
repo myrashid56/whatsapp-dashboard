@@ -8,7 +8,7 @@ const users = [
     id: 1,
     name: "Admin User",
     email: "admin@expensio.pk",
-    password: "$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi", // password: "Allah1he@1merejan@"
+    password: process.env.ADMIN_PASSWORD_HASH || "",
     role: "admin"
   }
 ];
@@ -29,8 +29,7 @@ export async function loginUser(email: string, password: string): Promise<{ succ
     return { success: false, error: "Invalid credentials" };
   }
 
-  // For the admin user, check plain text password for now
-  const isValidPassword = password === "Allah1he@1merejan@" || await bcrypt.compare(password, user.password);
+  const isValidPassword = await bcrypt.compare(password, user.password);
   
   if (!isValidPassword) {
     return { success: false, error: "Invalid credentials" };
